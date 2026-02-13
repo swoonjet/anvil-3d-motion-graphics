@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anvil 3D Motion Graphics</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .controls {
+            width: 340px;
+            background: #1a1a1a;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid #333;
+        }
+
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas {
+            background: #000;
+        }
+
+        h1 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #7858ff;
+        }
+
+        h2 {
+            font-size: 14px;
+            margin: 20px 0 15px 0;
+            color: #7858ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-top: 1px solid #333;
+            padding-top: 20px;
+        }
+
+        h2:first-of-type {
+            border-top: none;
+            margin-top: 0;
+            padding-top: 0;
+        }
+
+        .control-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: #333;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #7858ff;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #7858ff;
+            cursor: pointer;
+            border: none;
+        }
+
+        input[type="color"] {
+            width: 100%;
+            height: 36px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        select {
+            width: 100%;
+            padding: 8px;
+            background: #2a2a2a;
+            border: 1px solid #333;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #7858ff;
+            border: none;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #6346e6;
+        }
+
+        button.secondary {
+            background: #2a2a2a;
+        }
+
+        button.secondary:hover {
+            background: #333;
+        }
+
+        .value-display {
+            display: inline-block;
+            float: right;
+            color: #7858ff;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .preset-buttons button {
+            margin-top: 0;
+            padding: 10px;
+            font-size: 12px;
+            text-align: left;
+        }
+
+        .play-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .play-controls button {
+            flex: 1;
+            margin-top: 0;
+        }
+
+        .recording-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #ff0000;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .recording-indicator.active {
+            display: flex;
+        }
+
+        .recording-dot {
+            width: 10px;
+            height: 10px;
+            background: white;
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .color-swatch {
+            aspect-ratio: 1;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border-color 0.2s;
+        }
+
+        .color-swatch:hover {
+            border-color: #7858ff;
+        }
+
+        .color-swatch.active {
+            border-color: #fff;
+        }
+
+        .info-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #aaa;
+            backdrop-filter: blur(10px);
+            display: none;
+        }
+
+        .info-overlay.visible {
+            display: block;
+        }
+
+        .info-row {
+            margin-bottom: 6px;
+        }
+
+        .info-label {
+            color: #7858ff;
+            font-weight: 600;
+            display: inline-block;
+            min-width: 60px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="controls">
+            <h1>Anvil 3D Space</h1>
+
+            <h2>3D Pattern</h2>
+
+            <div class="control-group">
+                <label>Pattern Type</label>
+                <select id="patternType">
+                    <option value="grid3d">3D Grid</option>
+                    <option value="sphere">Sphere</option>
+                    <option value="helix">Helix</option>
+                    <option value="tunnel">Tunnel</option>
+                    <option value="wave3d">3D Wave</option>
+                    <option value="explosion">Explosion</option>
+                    <option value="galaxy">Galaxy</option>
+                    <option value="torus">Torus</option>
+                    <option value="double_helix">Double Helix</option>
+                    <option value="cube_array">Cube Array</option>
+                    <option value="fibonacci">Fibonacci Sphere</option>
+                    <option value="mobius">Möbius Strip</option>
+                    <option value="klein">Klein Bottle</option>
+                    <option value="lissajous">Lissajous Curves</option>
+                    <option value="lorenz">Lorenz Attractor</option>
+                    <option value="trefoil">Trefoil Knot</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Density <span class="value-display" id="densityValue">8</span></label>
+                <input type="range" id="density" min="3" max="20" value="8">
+            </div>
+
+            <div class="control-group">
+                <label>Spacing <span class="value-display" id="spacingValue">120</span></label>
+                <input type="range" id="spacing" min="50" max="300" value="120">
+            </div>
+
+            <div class="control-group">
+                <label>Size <span class="value-display" id="sizeValue">30</span></label>
+                <input type="range" id="size" min="10" max="80" value="30">
+            </div>
+
+            <h2>Camera</h2>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="autoCamera">
+                <label for="autoCamera">Auto Camera Path</label>
+            </div>
+
+            <div class="control-group">
+                <label>Camera X <span class="value-display" id="camXValue">0</span></label>
+                <input type="range" id="camX" min="-500" max="500" value="0">
+            </div>
+
+            <div class="control-group">
+                <label>Camera Y <span class="value-display" id="camYValue">0</span></label>
+                <input type="range" id="camY" min="-500" max="500" value="0">
+            </div>
+
+            <div class="control-group">
+                <label>Camera Z <span class="value-display" id="camZValue">-800</span></label>
+                <input type="range" id="camZ" min="-1500" max="-200" value="-800">
+            </div>
+
+            <div class="control-group">
+                <label>Rotation X <span class="value-display" id="rotXValue">20°</span></label>
+                <input type="range" id="rotX" min="-180" max="180" value="20">
+            </div>
+
+            <div class="control-group">
+                <label>Rotation Y <span class="value-display" id="rotYValue">-25°</span></label>
+                <input type="range" id="rotY" min="-180" max="180" value="-25">
+            </div>
+
+            <div class="two-column">
+                <button id="resetCamera" class="secondary">Reset Camera</button>
+                <button id="randomCamera" class="secondary">Random Angle</button>
+            </div>
+
+            <h2>Animation</h2>
+
+            <div class="control-group">
+                <label>Animation Mode</label>
+                <select id="animationType">
+                    <option value="rotate_individual">Rotate Individual</option>
+                    <option value="rotate_group">Rotate as Group</option>
+                    <option value="pulse">Pulse</option>
+                    <option value="wave">Wave</option>
+                    <option value="orbit">Orbit</option>
+                    <option value="spiral">Spiral Rotate</option>
+                    <option value="flow">Flow Animation</option>
+                    <option value="pendulum">Pendulum Swing</option>
+                    <option value="jitter">Jitter</option>
+                    <option value="bloom">Bloom</option>
+                    <option value="vortex">Vortex</option>
+                    <option value="bounce">Bounce</option>
+                    <option value="swirl">Swirl Motion</option>
+                    <option value="twist">Twist & Shear</option>
+                    <option value="fracture">Fracture</option>
+                    <option value="none">None</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Speed <span class="value-display" id="speedValue">1.0x</span></label>
+                <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1">
+            </div>
+
+            <div class="control-group">
+                <label>Intensity <span class="value-display" id="intensityValue">50%</span></label>
+                <input type="range" id="intensity" min="0" max="100" value="50">
+            </div>
+
+            <div class="play-controls">
+                <button id="playPause">Pause</button>
+                <button id="reset" class="secondary">Reset</button>
+            </div>
+
+            <h2>Visual Effects</h2>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="showTrails">
+                <label for="showTrails">Motion Trails</label>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="depthOfField">
+                <label for="depthOfField">Depth of Field</label>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="chromatic">
+                <label for="chromatic">Chromatic Aberration</label>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="glow">
+                <label for="glow">Glow Effect</label>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="particleTrails">
+                <label for="particleTrails">Particle Trails</label>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="scanlines">
+                <label for="scanlines">Scanlines</label>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="edgeDetect">
+                <label for="edgeDetect">Edge Highlight</label>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="showInfo" checked>
+                <label for="showInfo">Show Info Overlay</label>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="performanceMode">
+                <label for="performanceMode">Performance Mode</label>
+            </div>
+
+            <div class="control-group">
+                <label>Focus Distance <span class="value-display" id="focusDistValue">800</span></label>
+                <input type="range" id="focusDist" min="200" max="2000" value="800">
+            </div>
+
+            <div class="control-group">
+                <label>Effect Intensity <span class="value-display" id="fxIntensityValue">50%</span></label>
+                <input type="range" id="fxIntensity" min="0" max="100" value="50">
+            </div>
+
+            <h2>Colors</h2>
+
+            <div class="control-group">
+                <label>Color Palette</label>
+                <div class="color-grid" id="colorSchemes"></div>
+            </div>
+
+            <div class="control-group">
+                <label>Color Mode</label>
+                <select id="colorMode">
+                    <option value="palette">Palette Colors</option>
+                    <option value="depth_gradient">Depth Gradient</option>
+                    <option value="radial_gradient">Radial Gradient</option>
+                    <option value="velocity">Velocity Based</option>
+                    <option value="hsv_cycle">HSV Cycle</option>
+                    <option value="semantic">Semantic (SAP)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Background</label>
+                <input type="color" id="bgColor" value="#000000">
+            </div>
+
+            <h2>Export</h2>
+
+            <div class="two-column">
+                <button id="download">PNG Frame</button>
+                <button id="downloadSVG" class="secondary">SVG Frame</button>
+            </div>
+
+            <button id="record" class="secondary">Start Recording</button>
+            <button id="stopRecord" class="secondary" style="display: none;">Stop Recording</button>
+
+            <h2>Presets</h2>
+
+            <div class="preset-buttons">
+                <button class="secondary preset" data-preset="sap_corporate">🔷 SAP Corporate</button>
+                <button class="secondary preset" data-preset="tunnel_dive">🚀 Tunnel Dive</button>
+                <button class="secondary preset" data-preset="galaxy_spin">🌌 Galaxy Spin</button>
+                <button class="secondary preset" data-preset="dna_twist">🔬 DNA Twist</button>
+                <button class="secondary preset" data-preset="fibonacci">🌻 Fibonacci</button>
+                <button class="secondary preset" data-preset="mobius">∞ Möbius</button>
+                <button class="secondary preset" data-preset="vortex">🌀 Vortex</button>
+                <button class="secondary preset" data-preset="bloom">🌺 Bloom</button>
+                <button class="secondary preset" data-preset="klein">🔮 Klein Bottle</button>
+                <button class="secondary preset" data-preset="lorenz">🦋 Lorenz Chaos</button>
+                <button class="secondary preset" data-preset="trefoil">🎀 Trefoil Knot</button>
+                <button class="secondary preset" data-preset="lissajous">📊 Lissajous</button>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="canvas"></canvas>
+            <div class="info-overlay visible" id="infoOverlay">
+                <div class="info-row"><span class="info-label">FPS:</span> <span id="fpsDisplay">60</span></div>
+                <div class="info-row"><span class="info-label">Objects:</span> <span id="objCount">0</span></div>
+                <div class="info-row"><span class="info-label">Time:</span> <span id="timeDisplay">0.0s</span></div>
+                <div class="info-row"><span class="info-label">Cam Pos:</span> <span id="camPos">0, 0, -800</span></div>
+            </div>
+            <div class="recording-indicator" id="recordingIndicator">
+                <div class="recording-dot"></div>
+                RECORDING
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = 1600;
+        canvas.height = 1200;
+
+        const anvilPath = "M361.37,16l-168,168H16V16h345.37M400,0H0v200h200L400,0h0Z";
+
+        // SAP-inspired color palettes with semantic meaning
+        const COLOR_SCHEMES = {
+            sap_horizon: ['#0070f2', '#1a9898', '#00a8a0', '#0070f2', '#5899da'],
+            sap_success: ['#107e3e', '#2da164', '#3fa45b', '#6fce9a', '#9de2bf'],
+            sap_warning: ['#e76500', '#f88f31', '#ffa94d', '#ffbe6b', '#ffd494'],
+            sap_error: ['#b00', '#e60000', '#ff1a1a', '#ff5050', '#ff8080'],
+            sap_neutral: ['#354a5f', '#475e75', '#6a8299', '#89a1b7', '#b1c2d1'],
+            ocean: ['#0070f2', '#1890ff', '#40a9ff', '#69c0ff', '#91d5ff'],
+            forest: ['#52c41a', '#73d13d', '#95de64', '#b7eb8f', '#d9f7be'],
+            sunset: ['#fa541c', '#ff7a45', '#ff9c6e', '#ffbb96', '#ffd8bf'],
+            purple: ['#722ed1', '#9254de', '#b37feb', '#d3adf7', '#efdbff'],
+            magenta: ['#eb2f96', '#f759ab', '#ff85c0', '#ffadd2', '#ffd6e7'],
+            cyan: ['#13c2c2', '#36cfc9', '#5cdbd3', '#87e8de', '#b5f5ec'],
+            gold: ['#faad14', '#ffc53d', '#ffd666', '#ffe58f', '#fff1b8']
+        };
+
+        const settings = {
+            density: 8,
+            spacing: 120,
+            size: 30,
+            camX: 0,
+            camY: 0,
+            camZ: -800,
+            rotX: 20,
+            rotY: -25,
+            patternType: 'grid3d',
+            animationType: 'rotate_individual',
+            speed: 1,
+            intensity: 50,
+            bgColor: '#000000',
+            colorScheme: 'sap_horizon',
+            colorMode: 'palette',
+            showTrails: false,
+            depthOfField: false,
+            chromatic: false,
+            glow: false,
+            showInfo: true,
+            focusDist: 800,
+            autoCamera: false,
+            fxIntensity: 50,
+            particleTrails: false,
+            scanlines: false,
+            edgeDetect: false,
+            performanceMode: false
+        };
+
+        let animationTime = 0;
+        let isPlaying = true;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let lastFrameTime = performance.now();
+        let fps = 60;
+        let objectCount = 0;
+
+        // Render color scheme picker
+        const colorSchemesEl = document.getElementById('colorSchemes');
+        Object.keys(COLOR_SCHEMES).forEach(name => {
+            const swatch = document.createElement('div');
+            swatch.className = 'color-swatch' + (name === settings.colorScheme ? ' active' : '');
+            swatch.style.background = `linear-gradient(135deg, ${COLOR_SCHEMES[name][0]}, ${COLOR_SCHEMES[name][4] || COLOR_SCHEMES[name][2]})`;
+            swatch.title = name.replace(/_/g, ' ');
+            swatch.addEventListener('click', () => {
+                settings.colorScheme = name;
+                document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+                swatch.classList.add('active');
+            });
+            colorSchemesEl.appendChild(swatch);
+        });
+
+        function updateDisplays() {
+            document.getElementById('densityValue').textContent = settings.density;
+            document.getElementById('spacingValue').textContent = settings.spacing;
+            document.getElementById('sizeValue').textContent = settings.size;
+            document.getElementById('camXValue').textContent = settings.camX;
+            document.getElementById('camYValue').textContent = settings.camY;
+            document.getElementById('camZValue').textContent = settings.camZ;
+            document.getElementById('rotXValue').textContent = settings.rotX + '°';
+            document.getElementById('rotYValue').textContent = settings.rotY + '°';
+            document.getElementById('speedValue').textContent = settings.speed.toFixed(1) + 'x';
+            document.getElementById('intensityValue').textContent = settings.intensity + '%';
+            document.getElementById('focusDistValue').textContent = settings.focusDist;
+            document.getElementById('fxIntensityValue').textContent = settings.fxIntensity + '%';
+        }
+
+        function updateInfo() {
+            if (settings.showInfo) {
+                document.getElementById('fpsDisplay').textContent = Math.round(fps);
+                document.getElementById('objCount').textContent = objectCount;
+                document.getElementById('timeDisplay').textContent = animationTime.toFixed(1) + 's';
+                document.getElementById('camPos').textContent = `${settings.camX}, ${settings.camY}, ${settings.camZ}`;
+            }
+        }
+
+        // 3D projection
+        function project(x, y, z) {
+            const fov = 600;
+            const scale = fov / (fov + z - settings.camZ);
+            return {
+                x: (x - settings.camX) * scale + canvas.width / 2,
+                y: (y - settings.camY) * scale + canvas.height / 2,
+                scale: scale,
+                z: z
+            };
+        }
+
+        function rotateX(x, y, z, angle) {
+            const rad = angle * Math.PI / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+            return { x: x, y: y * cos - z * sin, z: y * sin + z * cos };
+        }
+
+        function rotateY(x, y, z, angle) {
+            const rad = angle * Math.PI / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+            return { x: x * cos + z * sin, y: y, z: -x * sin + z * cos };
+        }
+
+        function rotateZ(x, y, z, angle) {
+            const rad = angle * Math.PI / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+            return { x: x * cos - y * sin, y: x * sin + y * cos, z: z };
+        }
+
+        function hslToHex(h, s, l) {
+            s /= 100;
+            l /= 100;
+            const a = s * Math.min(l, 1 - l);
+            const f = n => {
+                const k = (n + h / 30) % 12;
+                const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * color).toString(16).padStart(2, '0');
+            };
+            return `#${f(0)}${f(8)}${f(4)}`;
+        }
+
+        function getColorByMode(colorIndex, depth, velocity, x, y, z) {
+            const colors = COLOR_SCHEMES[settings.colorScheme];
+
+            switch(settings.colorMode) {
+                case 'depth_gradient':
+                    const depthNorm = Math.min(1, depth / 2000);
+                    const idx = Math.floor(depthNorm * (colors.length - 1));
+                    return colors[idx];
+
+                case 'radial_gradient':
+                    const dist = Math.sqrt(x * x + y * y + z * z);
+                    const radialIdx = Math.floor((dist / 500) % colors.length);
+                    return colors[radialIdx];
+
+                case 'velocity':
+                    const velHue = (velocity * 360) % 360;
+                    return hslToHex(velHue, 80, 60);
+
+                case 'hsv_cycle':
+                    const cycleHue = (animationTime * 50 + colorIndex * 30) % 360;
+                    return hslToHex(cycleHue, 80, 60);
+
+                case 'semantic':
+                    // SAP semantic colors based on position
+                    if (y > 100) return colors[0]; // Top = primary
+                    if (y < -100) return colors[4]; // Bottom = accent
+                    if (x > 100) return colors[1]; // Right = success-ish
+                    if (x < -100) return colors[3]; // Left = info-ish
+                    return colors[2]; // Center = neutral
+
+                default:
+                    return colors[colorIndex % colors.length];
+            }
+        }
+
+        // Draw anvil at 3D position with effects
+        function drawAnvil(x, y, z, rotation, size, colorIndex, velocity = 0) {
+            // Apply world rotation
+            let pos = rotateX(x, y, z, settings.rotX);
+            pos = rotateY(pos.x, pos.y, pos.z, settings.rotY);
+
+            const projected = project(pos.x, pos.y, pos.z);
+            if (projected.z < settings.camZ + 100) return null;
+
+            const finalSize = size * projected.scale;
+            if (finalSize < 1) return null;
+
+            const depth = Math.abs(pos.z - settings.camZ);
+
+            // Depth of field effect
+            let opacity = Math.max(0.3, 1 - (depth / 2000));
+            if (settings.depthOfField) {
+                const focusBlur = Math.abs(depth - settings.focusDist) / 500;
+                opacity *= Math.max(0.2, 1 - focusBlur);
+            }
+
+            const color = getColorByMode(colorIndex, depth, velocity, x, y, z);
+
+            // Chromatic aberration effect
+            if (settings.chromatic && settings.fxIntensity > 0) {
+                const aberration = settings.fxIntensity / 100 * 3;
+                [-aberration, 0, aberration].forEach((offset, i) => {
+                    ctx.save();
+                    ctx.translate(projected.x + offset, projected.y);
+                    ctx.rotate((rotation * Math.PI) / 180);
+
+                    const scaleFactor = finalSize / 400;
+                    ctx.scale(scaleFactor, scaleFactor);
+                    ctx.translate(-200, -100);
+
+                    ctx.globalAlpha = opacity * 0.5;
+                    ctx.globalCompositeOperation = i === 0 ? 'lighter' : (i === 1 ? 'source-over' : 'lighter');
+
+                    const path = new Path2D(anvilPath);
+                    ctx.fillStyle = i === 0 ? '#ff0066' : (i === 1 ? color : '#00ffff');
+                    ctx.fill(path);
+
+                    ctx.restore();
+                });
+                return { projected, depth, color };
+            }
+
+            // Normal rendering
+            ctx.save();
+            ctx.translate(projected.x, projected.y);
+            ctx.rotate((rotation * Math.PI) / 180);
+
+            const scaleFactor = finalSize / 400;
+            ctx.scale(scaleFactor, scaleFactor);
+            ctx.translate(-200, -100);
+
+            ctx.globalAlpha = opacity;
+
+            // Glow effect
+            if (settings.glow && settings.fxIntensity > 0) {
+                ctx.shadowBlur = 20 * settings.fxIntensity / 100;
+                ctx.shadowColor = color;
+            }
+
+            const path = new Path2D(anvilPath);
+            ctx.fillStyle = color;
+            ctx.fill(path);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 1;
+            ctx.stroke(path);
+
+            ctx.restore();
+
+            return { projected, depth, color };
+        }
+
+        function getAnimationTransform(index, x, y, z, total) {
+            const time = animationTime * settings.speed;
+            const intensity = settings.intensity / 100;
+
+            switch(settings.animationType) {
+                case 'rotate_individual':
+                    return { rotation: time * 100 * intensity, x, y, z, velocity: intensity };
+
+                case 'rotate_group':
+                    const groupAngle = time * 50 * intensity;
+                    const rotated = rotateY(x, y, z, groupAngle);
+                    return { rotation: 0, x: rotated.x, y: rotated.y, z: rotated.z, velocity: intensity };
+
+                case 'pulse':
+                    const pulsePhase = (index / total + time) * Math.PI * 2;
+                    const pulse = Math.sin(pulsePhase);
+                    const scale = 1 + pulse * 0.5 * intensity;
+                    return { rotation: 0, x: x * scale, y: y * scale, z: z * scale, velocity: Math.abs(pulse) };
+
+                case 'wave':
+                    const wavePhase = (index / total * Math.PI * 4) + time * 2;
+                    const waveOffset = Math.sin(wavePhase) * 100 * intensity;
+                    return { rotation: 0, x, y: y + waveOffset, z, velocity: intensity };
+
+                case 'orbit':
+                    const orbitPhase = time * Math.PI;
+                    const radius = 100 * intensity;
+                    return {
+                        rotation: time * 100 * intensity,
+                        x: x + Math.cos(orbitPhase + index) * radius,
+                        y: y + Math.sin(orbitPhase + index) * radius,
+                        z,
+                        velocity: intensity
+                    };
+
+                case 'spiral':
+                    const spiralRot = (index / total) * 360 + time * 50 * intensity;
+                    return { rotation: spiralRot, x, y, z, velocity: intensity };
+
+                case 'flow':
+                    const flowPhase = time + index / total * Math.PI * 2;
+                    const flowX = Math.sin(flowPhase) * 50 * intensity;
+                    const flowY = Math.cos(flowPhase * 1.3) * 50 * intensity;
+                    return { rotation: flowPhase * 180 / Math.PI, x: x + flowX, y: y + flowY, z, velocity: intensity };
+
+                case 'pendulum':
+                    const pendPhase = time * 2;
+                    const swing = Math.sin(pendPhase + index / total * Math.PI) * 100 * intensity;
+                    return { rotation: swing, x: x + swing * 0.5, y, z, velocity: Math.abs(Math.cos(pendPhase)) };
+
+                case 'jitter':
+                    const jitterX = (Math.sin(time * 10 + index) * 20 + Math.cos(time * 7 + index * 2) * 15) * intensity;
+                    const jitterY = (Math.cos(time * 9 + index) * 20 + Math.sin(time * 11 + index * 1.5) * 15) * intensity;
+                    return { rotation: Math.sin(time * 8 + index) * 45 * intensity, x: x + jitterX, y: y + jitterY, z, velocity: 1 };
+
+                case 'bloom':
+                    const bloomPhase = (time + index / total * 2) % (Math.PI * 2);
+                    const bloomScale = 0.3 + Math.abs(Math.sin(bloomPhase)) * 1.5 * intensity;
+                    return { rotation: bloomPhase * 180 / Math.PI, x: x * bloomScale, y: y * bloomScale, z: z * bloomScale, velocity: bloomScale };
+
+                case 'vortex':
+                    const vortexAngle = time * 2 + index / total * Math.PI * 2;
+                    const vortexRadius = (index / total) * 200 * intensity;
+                    const vortexHeight = Math.sin(time + index / total * Math.PI * 4) * 100 * intensity;
+                    return {
+                        rotation: vortexAngle * 180 / Math.PI,
+                        x: Math.cos(vortexAngle) * vortexRadius,
+                        y: y + vortexHeight,
+                        z: Math.sin(vortexAngle) * vortexRadius,
+                        velocity: intensity
+                    };
+
+                case 'bounce':
+                    const bouncePhase = time * 3 + index / total * Math.PI;
+                    const bounceHeight = Math.abs(Math.sin(bouncePhase)) * 150 * intensity;
+                    const squash = 1 - Math.abs(Math.sin(bouncePhase)) * 0.3 * intensity;
+                    return {
+                        rotation: bouncePhase * 180 / Math.PI,
+                        x: x * squash,
+                        y: y - bounceHeight,
+                        z: z * squash,
+                        velocity: Math.abs(Math.cos(bouncePhase))
+                    };
+
+                case 'swirl':
+                    const swirlPhase = time * 2;
+                    const swirlAngle = (index / total) * Math.PI * 4 + swirlPhase;
+                    const swirlDist = Math.sqrt(x * x + z * z);
+                    const swirlOffset = swirlDist * 0.02 * intensity;
+
+                    const nx = x * Math.cos(swirlOffset) - z * Math.sin(swirlOffset);
+                    const nz = x * Math.sin(swirlOffset) + z * Math.cos(swirlOffset);
+
+                    return {
+                        rotation: swirlAngle * 180 / Math.PI,
+                        x: nx,
+                        y: y + Math.sin(swirlPhase + index / total * Math.PI * 2) * 30 * intensity,
+                        z: nz,
+                        velocity: intensity
+                    };
+
+                case 'twist':
+                    const twistAmount = (y / 100) * time * intensity;
+                    const twisted = rotateY(x, 0, z, twistAmount * 50);
+                    const shear = Math.sin(time + index / total * Math.PI) * 20 * intensity;
+                    return {
+                        rotation: twistAmount * 180 / Math.PI,
+                        x: twisted.x + shear,
+                        y: y,
+                        z: twisted.z,
+                        velocity: Math.abs(twistAmount)
+                    };
+
+                case 'fracture':
+                    const fractPhase = time * 2;
+                    const fractAmount = (Math.sin(fractPhase) * 0.5 + 0.5) * intensity;
+                    const fractDir = {
+                        x: (Math.random() * 2 - 1) * (index % 10),
+                        y: (Math.random() * 2 - 1) * (index % 10),
+                        z: (Math.random() * 2 - 1) * (index % 10)
+                    };
+
+                    return {
+                        rotation: fractPhase * 180 / Math.PI + (index * 45),
+                        x: x + fractDir.x * fractAmount * 5,
+                        y: y + fractDir.y * fractAmount * 5,
+                        z: z + fractDir.z * fractAmount * 5,
+                        velocity: fractAmount
+                    };
+
+                default:
+                    return { rotation: 0, x, y, z, velocity: 0 };
+            }
+        }
+
+        // Particle trail system
+        let particleHistory = [];
+        const maxParticles = 500;
+
+        function generatePattern() {
+            // Clear with trails effect or particle trails
+            if (settings.showTrails || settings.particleTrails) {
+                ctx.fillStyle = settings.bgColor + (settings.particleTrails ? '15' : '20');
+            } else {
+                ctx.fillStyle = settings.bgColor;
+            }
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Auto camera movement
+            if (settings.autoCamera) {
+                const t = animationTime * 0.5;
+                settings.camZ = -800 + Math.sin(t * 0.3) * 200;
+                settings.rotY = Math.sin(t * 0.2) * 30;
+                settings.rotX = 20 + Math.cos(t * 0.15) * 20;
+            }
+
+            const objects = [];
+
+            switch(settings.patternType) {
+                case 'grid3d':
+                    const gridSize = settings.density;
+                    const gridSpacing = settings.spacing;
+                    const offset = (gridSize - 1) * gridSpacing / 2;
+
+                    for (let x = 0; x < gridSize; x++) {
+                        for (let y = 0; y < gridSize; y++) {
+                            for (let z = 0; z < gridSize; z++) {
+                                const px = x * gridSpacing - offset;
+                                const py = y * gridSpacing - offset;
+                                const pz = z * gridSpacing - offset;
+                                const index = x + y * gridSize + z * gridSize * gridSize;
+                                objects.push({ x: px, y: py, z: pz, index, colorIndex: (x + y + z) % 5 });
+                            }
+                        }
+                    }
+                    break;
+
+                case 'sphere':
+                    const numPoints = settings.density * settings.density;
+                    const radius = settings.spacing * 2;
+                    for (let i = 0; i < numPoints; i++) {
+                        const phi = Math.acos(-1 + (2 * i) / numPoints);
+                        const theta = Math.sqrt(numPoints * Math.PI) * phi;
+                        const x = radius * Math.cos(theta) * Math.sin(phi);
+                        const y = radius * Math.sin(theta) * Math.sin(phi);
+                        const z = radius * Math.cos(phi);
+                        objects.push({ x, y, z, index: i, colorIndex: i % 5 });
+                    }
+                    break;
+
+                case 'fibonacci':
+                    const fibCount = settings.density * settings.density;
+                    const fibRadius = settings.spacing * 2;
+                    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+                    for (let i = 0; i < fibCount; i++) {
+                        const y = 1 - (i / (fibCount - 1)) * 2;
+                        const radiusAtY = Math.sqrt(1 - y * y);
+                        const theta = goldenAngle * i;
+                        const x = Math.cos(theta) * radiusAtY * fibRadius;
+                        const z = Math.sin(theta) * radiusAtY * fibRadius;
+                        objects.push({ x, y: y * fibRadius, z, index: i, colorIndex: i % 5 });
+                    }
+                    break;
+
+                case 'cube_array':
+                    const cubeSize = settings.density;
+                    const cubeSpacing = settings.spacing;
+                    const cubeOffset = (cubeSize - 1) * cubeSpacing / 2;
+
+                    // Just edges of the cube
+                    for (let i = 0; i < cubeSize; i++) {
+                        for (let j = 0; j < cubeSize; j++) {
+                            for (let k = 0; k < cubeSize; k++) {
+                                // Only render if on an edge
+                                const onEdge = (i === 0 || i === cubeSize - 1) +
+                                              (j === 0 || j === cubeSize - 1) +
+                                              (k === 0 || k === cubeSize - 1);
+                                if (onEdge >= 2) {
+                                    const px = i * cubeSpacing - cubeOffset;
+                                    const py = j * cubeSpacing - cubeOffset;
+                                    const pz = k * cubeSpacing - cubeOffset;
+                                    objects.push({ x: px, y: py, z: pz, index: objects.length, colorIndex: (i + j + k) % 5 });
+                                }
+                            }
+                        }
+                    }
+                    break;
+
+                case 'mobius':
+                    const mobiusPoints = settings.density * 30;
+                    const mobiusRadius = settings.spacing * 1.5;
+                    const mobiusWidth = settings.spacing * 0.5;
+
+                    for (let i = 0; i < mobiusPoints; i++) {
+                        const u = (i / mobiusPoints) * Math.PI * 2;
+                        const v = (i % 10 - 5) / 10 * mobiusWidth;
+
+                        const x = (mobiusRadius + v * Math.cos(u / 2)) * Math.cos(u);
+                        const y = (mobiusRadius + v * Math.cos(u / 2)) * Math.sin(u);
+                        const z = v * Math.sin(u / 2);
+
+                        objects.push({ x, y, z, index: i, colorIndex: i % 5 });
+                    }
+                    break;
+
+                case 'helix':
+                    const turns = settings.density;
+                    const pointsPerTurn = 20;
+                    const helixRadius = settings.spacing;
+                    const helixHeight = settings.spacing * 3;
+
+                    for (let i = 0; i < turns * pointsPerTurn; i++) {
+                        const t = i / pointsPerTurn;
+                        const angle = t * Math.PI * 2;
+                        const x = Math.cos(angle) * helixRadius;
+                        const z = Math.sin(angle) * helixRadius;
+                        const y = (t - turns / 2) * helixHeight;
+                        objects.push({ x, y, z, index: i, colorIndex: Math.floor(t) % 5 });
+                    }
+                    break;
+
+                case 'double_helix':
+                    const dhTurns = settings.density;
+                    const dhPoints = 20;
+                    const dhRadius = settings.spacing;
+                    const dhHeight = settings.spacing * 3;
+
+                    for (let strand = 0; strand < 2; strand++) {
+                        for (let i = 0; i < dhTurns * dhPoints; i++) {
+                            const t = i / dhPoints;
+                            const angle = t * Math.PI * 2 + strand * Math.PI;
+                            const x = Math.cos(angle) * dhRadius;
+                            const z = Math.sin(angle) * dhRadius;
+                            const y = (t - dhTurns / 2) * dhHeight;
+                            objects.push({ x, y, z, index: i + strand * dhTurns * dhPoints, colorIndex: strand });
+                        }
+                    }
+                    break;
+
+                case 'tunnel':
+                    const rings = settings.density;
+                    const itemsPerRing = settings.density * 2;
+                    const tunnelSpacing = settings.spacing;
+
+                    for (let ring = 0; ring < rings; ring++) {
+                        const ringRadius = settings.spacing * 1.5;
+                        const z = ring * tunnelSpacing - (rings * tunnelSpacing / 2);
+
+                        for (let i = 0; i < itemsPerRing; i++) {
+                            const angle = (i / itemsPerRing) * Math.PI * 2;
+                            const x = Math.cos(angle) * ringRadius;
+                            const y = Math.sin(angle) * ringRadius;
+                            objects.push({ x, y, z, index: ring * itemsPerRing + i, colorIndex: i % 5 });
+                        }
+                    }
+                    break;
+
+                case 'torus':
+                    const torusR = settings.spacing * 2;
+                    const torusr = settings.spacing * 0.7;
+                    const torusSegments = settings.density * 3;
+                    const torusTubes = settings.density * 2;
+
+                    for (let i = 0; i < torusSegments; i++) {
+                        for (let j = 0; j < torusTubes; j++) {
+                            const u = (i / torusSegments) * Math.PI * 2;
+                            const v = (j / torusTubes) * Math.PI * 2;
+                            const x = (torusR + torusr * Math.cos(v)) * Math.cos(u);
+                            const y = torusr * Math.sin(v);
+                            const z = (torusR + torusr * Math.cos(v)) * Math.sin(u);
+                            objects.push({ x, y, z, index: i * torusTubes + j, colorIndex: j % 5 });
+                        }
+                    }
+                    break;
+
+                case 'wave3d':
+                    const waveSize = settings.density;
+                    const waveSpacing = settings.spacing;
+                    const waveOffset = (waveSize - 1) * waveSpacing / 2;
+
+                    for (let x = 0; x < waveSize; x++) {
+                        for (let z = 0; z < waveSize; z++) {
+                            const px = x * waveSpacing - waveOffset;
+                            const pz = z * waveSpacing - waveOffset;
+                            const dist = Math.sqrt(px * px + pz * pz);
+                            const py = Math.sin(dist * 0.02 + animationTime * settings.speed) * 100;
+                            const index = x + z * waveSize;
+                            objects.push({ x: px, y: py, z: pz, index, colorIndex: (x + z) % 5 });
+                        }
+                    }
+                    break;
+
+                case 'explosion':
+                    const explosionCount = settings.density * settings.density;
+                    for (let i = 0; i < explosionCount; i++) {
+                        const phi = Math.acos(-1 + (2 * i) / explosionCount);
+                        const theta = Math.sqrt(explosionCount * Math.PI) * phi;
+                        const baseRadius = settings.spacing;
+                        const explosionRadius = baseRadius * (1 + Math.sin(animationTime * settings.speed) * settings.intensity / 100);
+                        const x = explosionRadius * Math.cos(theta) * Math.sin(phi);
+                        const y = explosionRadius * Math.sin(theta) * Math.sin(phi);
+                        const z = explosionRadius * Math.cos(phi);
+                        objects.push({ x, y, z, index: i, colorIndex: i % 5 });
+                    }
+                    break;
+
+                case 'galaxy':
+                    const arms = 3;
+                    const pointsPerArm = settings.density * 10;
+                    const galaxyRadius = settings.spacing * 3;
+
+                    for (let arm = 0; arm < arms; arm++) {
+                        for (let i = 0; i < pointsPerArm; i++) {
+                            const t = i / pointsPerArm;
+                            const angle = arm * (Math.PI * 2 / arms) + t * Math.PI * 4;
+                            const radius = t * galaxyRadius;
+                            const x = Math.cos(angle) * radius;
+                            const z = Math.sin(angle) * radius;
+                            const y = (Math.random() - 0.5) * 50;
+                            objects.push({ x, y, z, index: arm * pointsPerArm + i, colorIndex: arm });
+                        }
+                    }
+                    break;
+
+                case 'klein':
+                    // Klein bottle parametric surface
+                    const kleinU = settings.density * 4;
+                    const kleinV = settings.density * 3;
+                    const kleinScale = settings.spacing * 0.8;
+
+                    for (let i = 0; i < kleinU; i++) {
+                        for (let j = 0; j < kleinV; j++) {
+                            const u = (i / kleinU) * Math.PI * 2;
+                            const v = (j / kleinV) * Math.PI * 2;
+
+                            const r = 4 * (1 - Math.cos(u) / 2);
+                            const x = 6 * Math.cos(u) * (1 + Math.sin(u)) + r * Math.cos(u) * Math.cos(v);
+                            const y = 16 * Math.sin(u) + r * Math.sin(u) * Math.cos(v);
+                            const z = r * Math.sin(v);
+
+                            objects.push({
+                                x: x * kleinScale * 0.15,
+                                y: y * kleinScale * 0.15,
+                                z: z * kleinScale * 0.15,
+                                index: i * kleinV + j,
+                                colorIndex: Math.floor(i / (kleinU / 5)) % 5
+                            });
+                        }
+                    }
+                    break;
+
+                case 'lissajous':
+                    // 3D Lissajous curves
+                    const lissPoints = settings.density * 40;
+                    const lissScale = settings.spacing * 1.5;
+                    const A = 3, B = 4, C = 5;
+                    const a = 1, b = 1.3, c = 1.7;
+
+                    for (let i = 0; i < lissPoints; i++) {
+                        const t = (i / lissPoints) * Math.PI * 2;
+                        const x = Math.sin(A * t + a) * lissScale;
+                        const y = Math.sin(B * t + b) * lissScale;
+                        const z = Math.sin(C * t + c) * lissScale;
+                        objects.push({ x, y, z, index: i, colorIndex: i % 5 });
+                    }
+                    break;
+
+                case 'lorenz':
+                    // Lorenz attractor chaotic system
+                    const lorenzSteps = settings.density * 30;
+                    const dt = 0.01;
+                    const sigma = 10, rho = 28, beta = 8/3;
+                    let lx = 0.1, ly = 0, lz = 0;
+                    const lorenzScale = settings.spacing * 0.15;
+
+                    for (let i = 0; i < lorenzSteps; i++) {
+                        const dx = sigma * (ly - lx);
+                        const dy = lx * (rho - lz) - ly;
+                        const dz = lx * ly - beta * lz;
+
+                        lx += dx * dt;
+                        ly += dy * dt;
+                        lz += dz * dt;
+
+                        objects.push({
+                            x: lx * lorenzScale,
+                            y: ly * lorenzScale,
+                            z: lz * lorenzScale,
+                            index: i,
+                            colorIndex: Math.floor(i / (lorenzSteps / 5)) % 5
+                        });
+                    }
+                    break;
+
+                case 'trefoil':
+                    // Trefoil knot
+                    const trefoilPoints = settings.density * 30;
+                    const trefoilScale = settings.spacing * 0.8;
+
+                    for (let i = 0; i < trefoilPoints; i++) {
+                        const t = (i / trefoilPoints) * Math.PI * 2;
+                        const x = Math.sin(t) + 2 * Math.sin(2 * t);
+                        const y = Math.cos(t) - 2 * Math.cos(2 * t);
+                        const z = -Math.sin(3 * t);
+
+                        objects.push({
+                            x: x * trefoilScale,
+                            y: y * trefoilScale,
+                            z: z * trefoilScale,
+                            index: i,
+                            colorIndex: i % 5
+                        });
+                    }
+                    break;
+            }
+
+            objectCount = objects.length;
+
+            // Transform and draw objects
+            const drawList = [];
+            objects.forEach(obj => {
+                const transform = getAnimationTransform(obj.index, obj.x, obj.y, obj.z, objects.length);
+                drawList.push({
+                    x: transform.x,
+                    y: transform.y,
+                    z: transform.z,
+                    rotation: transform.rotation,
+                    colorIndex: obj.colorIndex,
+                    velocity: transform.velocity
+                });
+            });
+
+            // Sort by depth
+            drawList.sort((a, b) => {
+                const depthA = Math.sqrt((a.x - settings.camX) ** 2 + (a.y - settings.camY) ** 2 + (a.z - settings.camZ) ** 2);
+                const depthB = Math.sqrt((b.x - settings.camX) ** 2 + (b.y - settings.camY) ** 2 + (b.z - settings.camZ) ** 2);
+                return depthB - depthA;
+            });
+
+            // Performance mode - skip every other object if enabled
+            const renderStep = settings.performanceMode ? 2 : 1;
+
+            // Draw all objects
+            drawList.forEach((obj, idx) => {
+                if (idx % renderStep === 0 || !settings.performanceMode) {
+                    const result = drawAnvil(obj.x, obj.y, obj.z, obj.rotation, settings.size, obj.colorIndex, obj.velocity);
+
+                    // Add to particle history for trails
+                    if (settings.particleTrails && result && idx % 5 === 0) {
+                        particleHistory.push({
+                            x: result.projected.x,
+                            y: result.projected.y,
+                            color: result.color,
+                            life: 1.0
+                        });
+                    }
+                }
+            });
+
+            // Draw particle trails
+            if (settings.particleTrails) {
+                particleHistory = particleHistory.filter(p => {
+                    p.life -= 0.02;
+                    if (p.life > 0) {
+                        ctx.fillStyle = p.color + Math.floor(p.life * 100).toString(16).padStart(2, '0');
+                        ctx.fillRect(p.x, p.y, 2, 2);
+                        return true;
+                    }
+                    return false;
+                }).slice(-maxParticles);
+            }
+
+            // Post-processing effects
+            if (settings.scanlines) {
+                ctx.globalAlpha = 0.1;
+                for (let y = 0; y < canvas.height; y += 4) {
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(0, y, canvas.width, 2);
+                }
+                ctx.globalAlpha = 1.0;
+            }
+
+            if (settings.edgeDetect) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.lineWidth = 1;
+                ctx.globalCompositeOperation = 'lighter';
+
+                // Simple edge highlight around objects
+                drawList.forEach((obj, idx) => {
+                    if (idx % 3 === 0) {
+                        let pos = rotateX(obj.x, obj.y, obj.z, settings.rotX);
+                        pos = rotateY(pos.x, pos.y, pos.z, settings.rotY);
+                        const projected = project(pos.x, pos.y, pos.z);
+                        if (projected.z >= settings.camZ + 100) {
+                            const size = settings.size * projected.scale * 0.5;
+                            ctx.beginPath();
+                            ctx.arc(projected.x, projected.y, size, 0, Math.PI * 2);
+                            ctx.stroke();
+                        }
+                    }
+                });
+
+                ctx.globalCompositeOperation = 'source-over';
+            }
+        }
+
+        function animate() {
+            const now = performance.now();
+            const delta = now - lastFrameTime;
+            fps = fps * 0.9 + (1000 / delta) * 0.1;
+            lastFrameTime = now;
+
+            if (isPlaying) {
+                animationTime += 0.016;
+            }
+
+            generatePattern();
+            updateInfo();
+            requestAnimationFrame(animate);
+        }
+
+        // Event listeners
+        document.getElementById('density').addEventListener('input', (e) => {
+            settings.density = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('spacing').addEventListener('input', (e) => {
+            settings.spacing = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('size').addEventListener('input', (e) => {
+            settings.size = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('camX').addEventListener('input', (e) => {
+            settings.camX = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('camY').addEventListener('input', (e) => {
+            settings.camY = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('camZ').addEventListener('input', (e) => {
+            settings.camZ = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('rotX').addEventListener('input', (e) => {
+            settings.rotX = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('rotY').addEventListener('input', (e) => {
+            settings.rotY = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('bgColor').addEventListener('input', (e) => {
+            settings.bgColor = e.target.value;
+        });
+
+        document.getElementById('patternType').addEventListener('change', (e) => {
+            settings.patternType = e.target.value;
+        });
+
+        document.getElementById('animationType').addEventListener('change', (e) => {
+            settings.animationType = e.target.value;
+        });
+
+        document.getElementById('speed').addEventListener('input', (e) => {
+            settings.speed = parseFloat(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('intensity').addEventListener('input', (e) => {
+            settings.intensity = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('colorMode').addEventListener('change', (e) => {
+            settings.colorMode = e.target.value;
+        });
+
+        document.getElementById('showTrails').addEventListener('change', (e) => {
+            settings.showTrails = e.target.checked;
+        });
+
+        document.getElementById('depthOfField').addEventListener('change', (e) => {
+            settings.depthOfField = e.target.checked;
+        });
+
+        document.getElementById('chromatic').addEventListener('change', (e) => {
+            settings.chromatic = e.target.checked;
+        });
+
+        document.getElementById('glow').addEventListener('change', (e) => {
+            settings.glow = e.target.checked;
+        });
+
+        document.getElementById('showInfo').addEventListener('change', (e) => {
+            settings.showInfo = e.target.checked;
+            document.getElementById('infoOverlay').classList.toggle('visible', e.target.checked);
+        });
+
+        document.getElementById('autoCamera').addEventListener('change', (e) => {
+            settings.autoCamera = e.target.checked;
+        });
+
+        document.getElementById('focusDist').addEventListener('input', (e) => {
+            settings.focusDist = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('fxIntensity').addEventListener('input', (e) => {
+            settings.fxIntensity = parseInt(e.target.value);
+            updateDisplays();
+        });
+
+        document.getElementById('particleTrails').addEventListener('change', (e) => {
+            settings.particleTrails = e.target.checked;
+        });
+
+        document.getElementById('scanlines').addEventListener('change', (e) => {
+            settings.scanlines = e.target.checked;
+        });
+
+        document.getElementById('edgeDetect').addEventListener('change', (e) => {
+            settings.edgeDetect = e.target.checked;
+        });
+
+        document.getElementById('performanceMode').addEventListener('change', (e) => {
+            settings.performanceMode = e.target.checked;
+        });
+
+        document.getElementById('resetCamera').addEventListener('click', () => {
+            settings.camX = 0;
+            settings.camY = 0;
+            settings.camZ = -800;
+            settings.rotX = 20;
+            settings.rotY = -25;
+            document.getElementById('camX').value = 0;
+            document.getElementById('camY').value = 0;
+            document.getElementById('camZ').value = -800;
+            document.getElementById('rotX').value = 20;
+            document.getElementById('rotY').value = -25;
+            updateDisplays();
+        });
+
+        document.getElementById('randomCamera').addEventListener('click', () => {
+            settings.rotX = Math.random() * 360 - 180;
+            settings.rotY = Math.random() * 360 - 180;
+            settings.camZ = -1500 + Math.random() * 1000;
+            document.getElementById('rotX').value = settings.rotX;
+            document.getElementById('rotY').value = settings.rotY;
+            document.getElementById('camZ').value = settings.camZ;
+            updateDisplays();
+        });
+
+        document.getElementById('playPause').addEventListener('click', (e) => {
+            isPlaying = !isPlaying;
+            e.target.textContent = isPlaying ? 'Pause' : 'Play';
+        });
+
+        document.getElementById('reset').addEventListener('click', () => {
+            animationTime = 0;
+        });
+
+        document.getElementById('download').addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'anvil-3d-frame.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+
+        document.getElementById('downloadSVG').addEventListener('click', () => {
+            alert('SVG export captures current frame as vector. This is a placeholder - full SVG export would render the scene as vectors.');
+        });
+
+        // Recording
+        document.getElementById('record').addEventListener('click', () => {
+            recordedChunks = [];
+            const stream = canvas.captureStream(60);
+            mediaRecorder = new MediaRecorder(stream, {
+                mimeType: 'video/webm;codecs=vp9',
+                videoBitsPerSecond: 8000000
+            });
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) {
+                    recordedChunks.push(e.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'anvil-3d-motion.webm';
+                link.click();
+                URL.revokeObjectURL(url);
+                document.getElementById('recordingIndicator').classList.remove('active');
+            };
+
+            mediaRecorder.start();
+            document.getElementById('record').style.display = 'none';
+            document.getElementById('stopRecord').style.display = 'block';
+            document.getElementById('recordingIndicator').classList.add('active');
+        });
+
+        document.getElementById('stopRecord').addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+            document.getElementById('record').style.display = 'block';
+            document.getElementById('stopRecord').style.display = 'none';
+        });
+
+        // Presets
+        document.querySelectorAll('.preset').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const preset = e.target.dataset.preset;
+
+                switch(preset) {
+                    case 'sap_corporate':
+                        settings.patternType = 'fibonacci';
+                        settings.density = 10;
+                        settings.spacing = 100;
+                        settings.size = 25;
+                        settings.camZ = -900;
+                        settings.rotX = 30;
+                        settings.rotY = 45;
+                        settings.animationType = 'rotate_group';
+                        settings.speed = 0.4;
+                        settings.intensity = 40;
+                        settings.colorScheme = 'sap_horizon';
+                        settings.colorMode = 'semantic';
+                        settings.glow = true;
+                        settings.fxIntensity = 30;
+                        break;
+
+                    case 'tunnel_dive':
+                        settings.patternType = 'tunnel';
+                        settings.density = 12;
+                        settings.spacing = 150;
+                        settings.size = 25;
+                        settings.camZ = -600;
+                        settings.rotX = 0;
+                        settings.rotY = 0;
+                        settings.animationType = 'rotate_individual';
+                        settings.speed = 1.2;
+                        settings.intensity = 60;
+                        settings.colorScheme = 'cyan';
+                        settings.colorMode = 'depth_gradient';
+                        break;
+
+                    case 'galaxy_spin':
+                        settings.patternType = 'galaxy';
+                        settings.density = 8;
+                        settings.spacing = 100;
+                        settings.size = 20;
+                        settings.camZ = -1000;
+                        settings.rotX = 45;
+                        settings.rotY = 0;
+                        settings.animationType = 'rotate_group';
+                        settings.speed = 0.5;
+                        settings.intensity = 80;
+                        settings.colorScheme = 'purple';
+                        settings.colorMode = 'hsv_cycle';
+                        break;
+
+                    case 'dna_twist':
+                        settings.patternType = 'double_helix';
+                        settings.density = 10;
+                        settings.spacing = 60;
+                        settings.size = 25;
+                        settings.camZ = -700;
+                        settings.rotX = 0;
+                        settings.rotY = 0;
+                        settings.animationType = 'rotate_group';
+                        settings.speed = 0.8;
+                        settings.intensity = 50;
+                        settings.colorScheme = 'sap_success';
+                        settings.colorMode = 'palette';
+                        break;
+
+                    case 'fibonacci':
+                        settings.patternType = 'fibonacci';
+                        settings.density = 12;
+                        settings.spacing = 100;
+                        settings.size = 20;
+                        settings.camZ = -900;
+                        settings.rotX = 20;
+                        settings.rotY = 30;
+                        settings.animationType = 'spiral';
+                        settings.speed = 0.6;
+                        settings.intensity = 50;
+                        settings.colorScheme = 'gold';
+                        settings.colorMode = 'radial_gradient';
+                        break;
+
+                    case 'mobius':
+                        settings.patternType = 'mobius';
+                        settings.density = 8;
+                        settings.spacing = 120;
+                        settings.size = 20;
+                        settings.camZ = -700;
+                        settings.rotX = 30;
+                        settings.rotY = 45;
+                        settings.animationType = 'rotate_group';
+                        settings.speed = 0.5;
+                        settings.intensity = 60;
+                        settings.colorScheme = 'magenta';
+                        settings.colorMode = 'hsv_cycle';
+                        break;
+
+                    case 'vortex':
+                        settings.patternType = 'sphere';
+                        settings.density = 10;
+                        settings.spacing = 100;
+                        settings.size = 25;
+                        settings.camZ = -800;
+                        settings.rotX = 20;
+                        settings.rotY = 0;
+                        settings.animationType = 'vortex';
+                        settings.speed = 1;
+                        settings.intensity = 70;
+                        settings.colorScheme = 'ocean';
+                        settings.colorMode = 'velocity';
+                        settings.showTrails = true;
+                        break;
+
+                    case 'bloom':
+                        settings.patternType = 'fibonacci';
+                        settings.density = 12;
+                        settings.spacing = 90;
+                        settings.size = 30;
+                        settings.camZ = -900;
+                        settings.rotX = 0;
+                        settings.rotY = 0;
+                        settings.animationType = 'bloom';
+                        settings.speed = 0.8;
+                        settings.intensity = 80;
+                        settings.colorScheme = 'sap_warning';
+                        settings.colorMode = 'radial_gradient';
+                        settings.glow = true;
+                        settings.fxIntensity = 60;
+                        break;
+
+                    case 'klein':
+                        settings.patternType = 'klein';
+                        settings.density = 6;
+                        settings.spacing = 120;
+                        settings.size = 15;
+                        settings.camZ = -1000;
+                        settings.rotX = 30;
+                        settings.rotY = 45;
+                        settings.animationType = 'rotate_group';
+                        settings.speed = 0.3;
+                        settings.intensity = 50;
+                        settings.colorScheme = 'cyan';
+                        settings.colorMode = 'depth_gradient';
+                        settings.particleTrails = true;
+                        break;
+
+                    case 'lorenz':
+                        settings.patternType = 'lorenz';
+                        settings.density = 8;
+                        settings.spacing = 150;
+                        settings.size = 20;
+                        settings.camZ = -900;
+                        settings.rotX = 20;
+                        settings.rotY = 30;
+                        settings.animationType = 'flow';
+                        settings.speed = 0.5;
+                        settings.intensity = 60;
+                        settings.colorScheme = 'purple';
+                        settings.colorMode = 'hsv_cycle';
+                        settings.particleTrails = true;
+                        settings.chromatic = true;
+                        settings.fxIntensity = 40;
+                        break;
+
+                    case 'trefoil':
+                        settings.patternType = 'trefoil';
+                        settings.density = 10;
+                        settings.spacing = 120;
+                        settings.size = 25;
+                        settings.camZ = -700;
+                        settings.rotX = 30;
+                        settings.rotY = 45;
+                        settings.animationType = 'rotate_group';
+                        settings.speed = 0.6;
+                        settings.intensity = 50;
+                        settings.colorScheme = 'magenta';
+                        settings.colorMode = 'velocity';
+                        settings.glow = true;
+                        settings.fxIntensity = 50;
+                        break;
+
+                    case 'lissajous':
+                        settings.patternType = 'lissajous';
+                        settings.density = 8;
+                        settings.spacing = 100;
+                        settings.size = 20;
+                        settings.camZ = -800;
+                        settings.rotX = 25;
+                        settings.rotY = 35;
+                        settings.animationType = 'swirl';
+                        settings.speed = 0.7;
+                        settings.intensity = 70;
+                        settings.colorScheme = 'ocean';
+                        settings.colorMode = 'hsv_cycle';
+                        settings.particleTrails = true;
+                        settings.edgeDetect = true;
+                        break;
+                }
+
+                // Update UI
+                document.getElementById('patternType').value = settings.patternType;
+                document.getElementById('density').value = settings.density;
+                document.getElementById('spacing').value = settings.spacing;
+                document.getElementById('size').value = settings.size;
+                document.getElementById('camZ').value = settings.camZ;
+                document.getElementById('rotX').value = settings.rotX;
+                document.getElementById('rotY').value = settings.rotY;
+                document.getElementById('animationType').value = settings.animationType;
+                document.getElementById('speed').value = settings.speed;
+                document.getElementById('intensity').value = settings.intensity;
+                document.getElementById('colorMode').value = settings.colorMode;
+                document.getElementById('glow').checked = settings.glow || false;
+                document.getElementById('showTrails').checked = settings.showTrails || false;
+                document.getElementById('particleTrails').checked = settings.particleTrails || false;
+                document.getElementById('chromatic').checked = settings.chromatic || false;
+                document.getElementById('edgeDetect').checked = settings.edgeDetect || false;
+                if (settings.fxIntensity) {
+                    document.getElementById('fxIntensity').value = settings.fxIntensity;
+                }
+
+                document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+                document.querySelector(`.color-swatch[title="${settings.colorScheme.replace(/_/g, ' ')}"]`)?.classList.add('active');
+
+                updateDisplays();
+            });
+        });
+
+        updateDisplays();
+        animate();
+    </script>
+</body>
+</html>
